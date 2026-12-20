@@ -1,18 +1,38 @@
-# React + Vite
+# Bundestag Parties Quiz
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React-based game: match politicians to their parties. Game logic chooses entries and candidate parties, checks the answer, tracks scores and supports a knockout leaderboard.
 
-Currently, two official plugins are available:
+## Start and play
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```sh
+npm ci
+npm run dev
+```
 
-## React Compiler
+Open the URL Vite prints. Identify the displayed politician and drag/select the corresponding party according to the UI. Correct answers increase score and streak; an incorrect answer resets the streak. Try the knockout mode and submit a test name to the leaderboard. Never submit personally identifying information as a test.
 
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
+## How a round works
 
-Note: This will impact Vite dev & build performances.
+[src/lib/gameLogic.js](src/lib/gameLogic.js) implements independent game functions. For example:
+```js
+import { updateScore, getAccuracy, isCorrectDrop } from './src/lib/gameLogic.js'
+const entry = { partyId: 'demo' }
+const correct = isCorrectDrop(entry, 'demo')
+const score = updateScore({ correct: 0, total: 0, streak: 0 }, correct)
+console.log(score, getAccuracy(score))
+```
+Expected: {correct: 1, total: 1, streak: 1}, 100.
 
-## Expanding the ESLint configuration
+The picker avoids previously used IDs until the pool runs out, favors historical entries via an adjustable probability and caps per-party sampling weights. Six party targets are requested by default, using nearby parliamentary eras when enough candidates exist.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+The leaderboard ranks up to 20 entries and normalizes player names to a maximum of 14 characters. Local storage utilities live in src/lib/leaderboard.js; the shared leaderboard handler is netlify/functions/leaderboard.js and uses Netlify Blobs. A plain Vite server does not host Netlify functions.
+
+## Development
+
+```sh
+npm test
+npm run lint
+npm run build
+```
+
+Tests cover game logic and leaderboard helpers. The npm run data:build script rebuilds politician data from its configured inputs; inspect scripts/build-politician-data.mjs before running it. The deployment build includes scripts/prepare-sites-build.mjs. Do not trigger deployment simply to test game logic. This guide describes the checked-out source and does not verify production leaderboard availability.
